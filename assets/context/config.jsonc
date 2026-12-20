@@ -11,7 +11,7 @@
     "githubUsername": "johndoe", // Your GitHub username
     "logoUrl": "/assets/image/logo.png", // Keep as-is for the bundled logo; only update if loading from another server.
     "theme": {
-        "accent": "#cd7a7b" // Chỉ cần nhập 1 màu accent, Material Design 3 sẽ tự tính toàn bộ bảng màu sáng/tối
+        "accent": "#1edbdb" // Chỉ cần nhập 1 màu accent, Material Design 3 sẽ tự tính toàn bộ bảng màu sáng/tối
     },
     // Backend là bắt buộc (Cloudflare Workers trong thư mục /worker hoặc serverless/hosting hỗ trợ cùng API).
     // Frontend không chạy được mà không có backend.
