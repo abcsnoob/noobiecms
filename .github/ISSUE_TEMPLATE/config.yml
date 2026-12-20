@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Câu hỏi & Thảo luận / Questions & Discussions
+    url: https://github.com/johndoe/noobiecms/discussions
+    about: Hỏi cách sử dụng, cấu hình hoặc chia sẻ website của bạn tạo bằng NoobieCMS.
+  - name: Hướng dẫn deploy / Deployment guide
+    url: https://github.com/johndoe/noobiecms/blob/main/DeployTutorial.md
+    about: Xem tài liệu deploy trước khi mở issue — phần lớn câu hỏi cấu hình đã có trong đó.
