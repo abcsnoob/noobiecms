@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS posts (
   title TEXT NOT NULL,
   excerpt TEXT DEFAULT '',
   content TEXT NOT NULL DEFAULT '',
+  content_type TEXT NOT NULL DEFAULT 'markdown' CHECK (content_type IN ('markdown', 'html')),
   cover TEXT DEFAULT '',
   tags TEXT NOT NULL DEFAULT '[]',
   author TEXT DEFAULT '',

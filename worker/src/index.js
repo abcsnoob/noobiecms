@@ -5,7 +5,7 @@
  *   - Posts, Projects, Custom Pages (public read + admin CRUD)
  *   - Reactions & Comments on posts (authenticated users)
  *   - Contact form submissions (public submit + admin inbox)
- *   - Admin dashboard (/api/admin/*) for /__noobie-admin
+ *   - Admin dashboard (/api/admin/*) for /noobie-admin
  *   - Site Settings (/api/config + /api/admin/settings)
  *   - AutoMigrate (/api/admin/automigrate): chuyển dữ liệu frontend (assets/context) sang D1
  */
@@ -225,6 +225,7 @@ function mapPost(row) {
     title: row.title,
     excerpt: row.excerpt || "",
     content: row.content || "",
+    contentType: row.content_type === "html" ? "html" : "markdown",
     cover: row.cover || "",
     tags: safeParseJson(row.tags, []),
     author: row.author || "",
@@ -235,6 +236,23 @@ function mapPost(row) {
     draft: Boolean(row.draft),
     createdAt: row.created_at
   };
+}
+
+/* Database created from an older schema may miss posts.content_type — add it lazily. */
+let postsContentTypeMigration = null;
+function ensurePostsContentType(env) {
+  if (!postsContentTypeMigration) {
+    postsContentTypeMigration = (async () => {
+      const info = await env.DB.prepare("PRAGMA table_info(posts)").all();
+      const hasColumn = (info.results || []).some((r) => r.name === "content_type");
+      if (!hasColumn) {
+        await env.DB.prepare(
+          "ALTER TABLE posts ADD COLUMN content_type TEXT NOT NULL DEFAULT 'markdown'"
+        ).run();
+      }
+    })();
+  }
+  return postsContentTypeMigration;
 }
 
 function mapProject(row) {
@@ -332,6 +350,7 @@ async function runAutoMigrate(env, payload, adminUser) {
   const stmts = [];
 
   // ----- Posts (khóa: slug) -----
+  await ensurePostsContentType(env);
   const posts = Array.isArray(payload.posts) ? payload.posts.slice(0, MIGRATE_LIMITS.posts) : [];
   const existingPosts = new Set(((await env.DB.prepare("SELECT slug FROM posts").all()).results || []).map((r) => r.slug));
   const seenPosts = new Set();
@@ -343,16 +362,17 @@ async function runAutoMigrate(env, payload, adminUser) {
     if (exists && !overwrite) { summary.posts.skipped++; continue; }
     const date = migrateDate(b.date);
     const args = [
-      slug, String(b.title).trim(), String(b.excerpt || "").trim(), String(b.content || ""), String(b.cover || "").trim(),
+      slug, String(b.title).trim(), String(b.excerpt || "").trim(), String(b.content || ""),
+      b.contentType === "html" ? "html" : "markdown", String(b.cover || "").trim(),
       JSON.stringify(normalizeTags(b.tags)), String(b.author || adminUser.displayName).trim(), date,
       String(b.updated || "").trim(), String(b.readTime || b.read_time || "").trim(), b.pinned ? 1 : 0, b.draft ? 1 : 0
     ];
     stmts.push(env.DB.prepare(
-      `INSERT INTO posts (slug, title, excerpt, content, cover, tags, author, date, updated, read_time, pinned, draft)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(slug) DO UPDATE SET title=excluded.title, excerpt=excluded.excerpt, content=excluded.content, cover=excluded.cover,
-         tags=excluded.tags, author=excluded.author, date=excluded.date, updated=excluded.updated, read_time=excluded.read_time,
-         pinned=excluded.pinned, draft=excluded.draft`
+      `INSERT INTO posts (slug, title, excerpt, content, content_type, cover, tags, author, date, updated, read_time, pinned, draft)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(slug) DO UPDATE SET title=excluded.title, excerpt=excluded.excerpt, content=excluded.content, content_type=excluded.content_type,
+         cover=excluded.cover, tags=excluded.tags, author=excluded.author, date=excluded.date, updated=excluded.updated,
+         read_time=excluded.read_time, pinned=excluded.pinned, draft=excluded.draft`
     ).bind(...args));
     summary.posts[exists ? "updated" : "created"]++;
   }
@@ -825,17 +845,19 @@ export default {
         if (path === "/api/admin/posts" && method === "POST") {
           const b = await readJson(request);
           if (!b?.title) return error("Thiếu tiêu đề bài viết.", 400, cors);
+          await ensurePostsContentType(env);
           const slug = SLUG_RE.test(String(b.slug || "").trim()) ? String(b.slug).trim() : slugify(b.title);
           if (!slug) return error("Slug không hợp lệ.", 400, cors);
           const date = String(b.date || new Date().toISOString().slice(0, 10)).slice(0, 10);
           const res = await env.DB.prepare(
-            `INSERT INTO posts (slug, title, excerpt, content, cover, tags, author, date, updated, read_time, pinned, draft)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            `INSERT INTO posts (slug, title, excerpt, content, content_type, cover, tags, author, date, updated, read_time, pinned, draft)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
           ).bind(
             slug,
             String(b.title).trim(),
             String(b.excerpt || "").trim(),
             String(b.content || ""),
+            b.contentType === "html" ? "html" : "markdown",
             String(b.cover || "").trim(),
             JSON.stringify(normalizeTags(b.tags)),
             String(b.author || user.displayName).trim(),
@@ -854,16 +876,18 @@ export default {
           if (method === "PUT") {
             const b = await readJson(request);
             if (!b?.title) return error("Thiếu tiêu đề bài viết.", 400, cors);
+            await ensurePostsContentType(env);
             const slug = SLUG_RE.test(String(b.slug || "").trim()) ? String(b.slug).trim() : slugify(b.title);
             const updated = new Date().toISOString().slice(0, 10);
             await env.DB.prepare(
-              `UPDATE posts SET slug=?, title=?, excerpt=?, content=?, cover=?, tags=?, author=?, date=?, updated=?, read_time=?, pinned=?, draft=?
+              `UPDATE posts SET slug=?, title=?, excerpt=?, content=?, content_type=?, cover=?, tags=?, author=?, date=?, updated=?, read_time=?, pinned=?, draft=?
                WHERE id=?`
             ).bind(
               slug,
               String(b.title).trim(),
               String(b.excerpt || "").trim(),
               String(b.content || ""),
+              b.contentType === "html" ? "html" : "markdown",
               String(b.cover || "").trim(),
               JSON.stringify(normalizeTags(b.tags)),
               String(b.author || user.displayName).trim(),

@@ -19,7 +19,7 @@ Website cá nhân đa năng (Blog + Portfolio + Custom Page + Auth + Reactions +
 - **Custom Page** — trang tùy biến viết bằng Markdown (`page.html` + `/p/<slug>`, mẫu sẵn trang `uses`), tạo/xóa/sửa trực tiếp trong admin.
 - **Đăng nhập / đăng ký** — auth đầy đủ với session cookie HttpOnly.
 - **Reaction & Bình luận** — 5 loại reaction (`like`, `love`, `fire`, `idea`, `clap`) và comment theo bài viết.
-- **Trang quản trị `/noobie-admin`** — bảng điều khiển Material 3: thống kê, bài viết (xem trước Markdown), dự án, Custom Page, bình luận, tin nhắn liên hệ, thành viên, cài đặt.
+- **Trang quản trị `/noobie-admin`** — bảng điều khiển Material 3: thống kê, bài viết, dự án, Custom Page, bình luận, tin nhắn liên hệ, thành viên, cài đặt. Tạo/sửa bài viết và trang có **trang soạn thảo riêng** với autosave, xem trước Markdown/HTML và xác nhận khi thoát.
 - **AutoMigrate** — lần đầu admin đăng nhập, dữ liệu trong `assets/context/` tự chuyển lên D1 (thêm phần thiếu, không ghi đè, chỉ chạy một lần).
 - **SEO sẵn** — sitemap, RSS, Open Graph, canonical, `robots.txt`, script sinh SEO tự động.
 - **Progressive UX** — Material 3 Expressive loading indicator, pull-to-refresh, dynamic color từ một màu accent duy nhất.
@@ -34,7 +34,7 @@ Website cá nhân đa năng (Blog + Portfolio + Custom Page + Auth + Reactions +
 │   ├── css/            # style.css + m3-components.css
 │   ├── js/             # spa.js, api.js, m3-ui.js, utils.js...
 │   └── image/          # logo
-├── noobie-admin/       # Trang quản trị (yêu cầu backend)
+├── noobie-admin/       # Trang quản trị + trang soạn thảo riêng (yêu cầu backend)
 ├── scripts/            # generate-seo.mjs
 ├── share/              # Bản HTML tĩnh để chia sẻ bài viết
 └── worker/             # Backend Cloudflare Workers + D1 (tùy chọn)
@@ -106,7 +106,26 @@ Truy cập `/noobie-admin/` (hoặc `/noobie-admin` nhờ `_redirects`):
 
 - Khi chạy **không có backend**: `/noobie-admin` chỉ hiển thị thông báo chưa kết nối backend, có thể cấu hình URL backend trong side sheet.
 - Khi có backend: **Người dùng đầu tiên** đăng ký trên backend mới sẽ tự động được cấp quyền `admin`.
-- Quản lý: Tổng quan thống kê, Bài viết (kèm xem trước Markdown), Dự án, Custom Page, Bình luận, Tin nhắn liên hệ, Thành viên và Cài đặt website (lưu trong D1).
+- Quản lý: Tổng quan thống kê, Bài viết, Dự án, Custom Page, Bình luận, Tin nhắn liên hệ, Thành viên và Cài đặt website (lưu trong D1).
+
+### Trang soạn thảo riêng + Autosave
+
+Tạo/sửa bài viết và Custom Page có trang riêng, không còn hộp thoại nhỏ:
+
+| Chức năng | URL |
+|---|---|
+| Tạo bài viết | `/noobie-admin/post-new.html` |
+| Sửa bài viết | `/noobie-admin/post-edit.html?id=<id>` |
+| Tạo Custom Page | `/noobie-admin/page-new.html` |
+| Sửa Custom Page | `/noobie-admin/page-edit.html?id=<id>` |
+
+- **Autosave**: mỗi lần gõ, nháp tự lưu vào `localStorage`; mở lại trang sẽ tự hỏi phục hồi bản nháp.
+- **Xác nhận thoát**: đóng tab hoặc bấm "Danh sách" khi còn thay đổi chưa lưu sẽ có hộp thoại xác nhận.
+- **Xem trước** Markdown/HTML trực tiếp, phím tắt `Ctrl/Cmd + S` để lưu.
+
+### Nhúng HTML thẳng vào bài viết
+
+Ở trang soạn bài viết, chọn "Loại nội dung" = **HTML** để chèn thẻ HTML nguyên vẹn (iframe, video, component riêng...). Nội dung chỉ admin soạn nên được tin tưởng; bình luận của người dùng vẫn luôn được escape. Bài viết thường nên để **Markdown** để dùng được mục lục tự động và các khối code.
 
 ## Đóng góp
 

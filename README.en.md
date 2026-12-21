@@ -19,7 +19,7 @@ A versatile personal website (Blog + Portfolio + Custom Pages + Auth + Reactions
 - **Custom Pages** — Markdown-based pages (`page.html` + `/p/<slug>`, sample `uses` page included), created/edited/deleted directly in the admin panel.
 - **Auth** — full register/login flow with HttpOnly session cookies.
 - **Reactions & Comments** — 5 reaction types (`like`, `love`, `fire`, `idea`, `clap`) plus per-post comments.
-- **Admin panel `/noobie-admin`** — Material 3 dashboard: stats, posts (with Markdown preview), projects, custom pages, comments, contact messages, members and site settings.
+- **Admin panel `/noobie-admin`** — Material 3 dashboard: stats, posts, projects, custom pages, comments, contact messages, members and site settings. Creating/editing posts and pages happens on **dedicated editor pages** with autosave, Markdown/HTML preview and exit confirmation.
 - **AutoMigrate** — on first admin login, local data in `assets/context/` is automatically pushed to D1 (additive, non-destructive, runs once).
 - **SEO ready** — sitemap, RSS, Open Graph, canonical URLs, `robots.txt`, auto SEO generator script.
 - **Progressive UX** — Material 3 Expressive loading indicator, pull-to-refresh, dynamic color from a single accent color.
@@ -34,7 +34,7 @@ A versatile personal website (Blog + Portfolio + Custom Pages + Auth + Reactions
 │   ├── css/            # style.css + m3-components.css
 │   ├── js/             # spa.js, api.js, m3-ui.js, utils.js...
 │   └── image/          # logo
-├── noobie-admin/       # Admin panel (requires backend)
+├── noobie-admin/       # Admin panel + dedicated editor pages (requires backend)
 ├── scripts/            # generate-seo.mjs
 ├── share/              # Static HTML snapshots for sharing posts
 └── worker/             # Optional Cloudflare Workers + D1 backend
